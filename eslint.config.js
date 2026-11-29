@@ -41,7 +41,7 @@ export default defineConfig(
 
   // Config files, e2e specs and unit tests run under Node.
   {
-    files: ['*.{js,mjs,cjs,ts}', 'e2e/**', 'src/**/__tests__/**'],
+    files: ['*.{js,mjs,cjs,ts}', 'scripts/**', 'e2e/**', 'src/**/__tests__/**'],
     languageOptions: { globals: { ...globals.node } },
   },
 );
