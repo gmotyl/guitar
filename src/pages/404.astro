@@ -1,6 +1,7 @@
 ---
 // Root 404 served by Workers static assets (`not_found_handling: "404-page"`); bilingual, no menu.
 import Footer from '../components/Footer.astro';
+import PwaHead from '../components/PwaHead.astro';
 import { LANGS, t } from '../i18n';
 import '../styles/tokens.css';
 ---
@@ -9,6 +10,7 @@ import '../styles/tokens.css';
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <PwaHead />
     <meta name="robots" content="noindex" />
     <title>404 · {t('pl').notFound.title}</title>
   </head>

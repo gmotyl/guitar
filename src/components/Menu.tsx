@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { LANGS, type Dict, type Lang } from '../i18n';
+import { installState, listenForInstall, promptInstall, type InstallState } from '../lib/install';
 import { storeLang } from '../lib/lang';
 import {
   disableWakeLock,
@@ -19,6 +20,7 @@ export interface MenuProps {
 }
 
 const PANEL_ID = 'site-menu';
+const IOS_HINT_ID = 'site-menu-ios-hint';
 
 export function Menu({ lang, slug, labels, langNames }: MenuProps) {
   const [open, setOpen] = useState(false);
@@ -44,6 +46,25 @@ export function Menu({ lang, slug, labels, langNames }: MenuProps) {
     if (on) enableWakeLock();
     return disableWakeLock;
   }, []);
+
+  // 'none' until mounted: the server render cannot know, so the entry appears after hydration.
+  const [install, setInstall] = useState<InstallState>('none');
+  const [iosHint, setIosHint] = useState(false);
+
+  useEffect(() => {
+    const read = () => setInstall(installState());
+    read();
+    return listenForInstall(read);
+  }, []);
+
+  const onInstall = () => {
+    if (install === 'ios') {
+      setIosHint(!iosHint);
+      return;
+    }
+    // The browser's prompt() can throw; the entry just stays as it is.
+    promptInstall().catch(() => {});
+  };
 
   const toggleWake = () => {
     const on = !wakeOn;
@@ -144,6 +165,22 @@ export function Menu({ lang, slug, labels, langNames }: MenuProps) {
           >
             {labels.wakeLock}
           </button>
+        )}
+        {(install === 'installable' || install === 'ios') && (
+          <button
+            type="button"
+            class="menu-switch menu-action"
+            aria-expanded={install === 'ios' ? (iosHint ? 'true' : 'false') : undefined}
+            aria-controls={install === 'ios' ? IOS_HINT_ID : undefined}
+            onClick={onInstall}
+          >
+            {labels.install}
+          </button>
+        )}
+        {install === 'ios' && iosHint && (
+          <p id={IOS_HINT_ID} class="menu-hint">
+            {labels.installIos}
+          </p>
         )}
       </div>
     </div>

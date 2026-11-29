@@ -13,6 +13,8 @@ export const en: Dict = {
     language: 'Language',
     home: 'Home',
     wakeLock: 'Keep screen on',
+    install: 'Install app',
+    installIos: 'Share → Add to Home Screen',
   },
   langName: {
     pl: 'Polski',
