@@ -1,8 +1,19 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/preact';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/preact';
 import { Menu } from '../Menu';
 import { PAGES } from '../../pages';
 import { t } from '../../i18n';
+import { render as preactRender } from 'preact';
+import * as install from '../../lib/install';
+
+vi.mock('../../lib/install', async (orig) => {
+  const actual = await orig<typeof import('../../lib/install')>();
+  return {
+    installState: vi.fn(actual.installState),
+    listenForInstall: vi.fn(actual.listenForInstall),
+    promptInstall: vi.fn(actual.promptInstall),
+  };
+});
 
 const renderMenu = (lang: 'pl' | 'en', slug: string) =>
   render(<Menu lang={lang} slug={slug} labels={t(lang).menu} langNames={t(lang).langName} />);
@@ -183,6 +194,83 @@ describe('Menu', () => {
       expect(() => fireEvent.click(toggle)).not.toThrow();
       expect(setItem).toHaveBeenCalledWith('guitar.wakeLock', 'off');
       expect(toggle.getAttribute('aria-pressed')).toBe('false');
+    });
+  });
+
+  describe('install entry', () => {
+    const open = (lang: 'pl' | 'en' = 'en') => {
+      renderMenu(lang, 'caged');
+      fireEvent.click(screen.getByRole('button', { name: lang === 'en' ? 'Open menu' : 'Otwórz menu' }));
+    };
+
+    afterEach(() => {
+      vi.mocked(install.installState).mockReset();
+      vi.mocked(install.promptInstall).mockReset();
+    });
+
+    it('shows Install and prompts when installable', () => {
+      vi.mocked(install.installState).mockReturnValue('installable');
+      vi.mocked(install.promptInstall).mockResolvedValue(undefined);
+      open('pl');
+      fireEvent.click(screen.getByRole('button', { name: 'Zainstaluj aplikację' }));
+      expect(install.promptInstall).toHaveBeenCalledTimes(1);
+    });
+
+    it('ios shows a toggleable Add to Home Screen hint', () => {
+      vi.mocked(install.installState).mockReturnValue('ios');
+      open('en');
+      expect(screen.queryByText('Share → Add to Home Screen')).toBeNull();
+      const entry = screen.getByRole('button', { name: 'Install app' });
+      fireEvent.click(entry);
+      expect(screen.getByText('Share → Add to Home Screen')).toBeTruthy();
+      expect(install.promptInstall).not.toHaveBeenCalled();
+      fireEvent.click(entry);
+      expect(screen.queryByText('Share → Add to Home Screen')).toBeNull();
+      cleanup();
+      vi.mocked(install.installState).mockReturnValue('ios');
+      open('pl');
+      fireEvent.click(screen.getByRole('button', { name: 'Zainstaluj aplikację' }));
+      expect(screen.getByText('Udostępnij → Do ekranu początkowego')).toBeTruthy();
+    });
+
+    it('no entry when standalone or unsupported', () => {
+      for (const state of ['standalone', 'none'] as const) {
+        vi.mocked(install.installState).mockReturnValue(state);
+        open('en');
+        expect(screen.queryByRole('button', { name: 'Install app' })).toBeNull();
+        cleanup();
+      }
+    });
+
+    it('no entry in the server render', () => {
+      // preact-render-to-string is not a direct dependency, so assert on the first render, before effects run.
+      vi.mocked(install.installState).mockReturnValue('installable');
+      const host = document.createElement('div');
+      preactRender(<Menu lang="en" slug="caged" labels={t('en').menu} langNames={t('en').langName} />, host);
+      expect(host.textContent).not.toContain('Install app');
+      preactRender(null, host);
+    });
+
+    it('entry follows beforeinstallprompt and appinstalled', () => {
+      open('en');
+      expect(screen.queryByRole('button', { name: 'Install app' })).toBeNull();
+      act(() => {
+        window.dispatchEvent(new Event('beforeinstallprompt', { cancelable: true }));
+      });
+      expect(screen.getByRole('button', { name: 'Install app' })).toBeTruthy();
+      act(() => {
+        window.dispatchEvent(new Event('appinstalled'));
+      });
+      expect(screen.queryByRole('button', { name: 'Install app' })).toBeNull();
+    });
+
+    it('listener is removed on unmount', () => {
+      const unsubscribe = vi.fn();
+      vi.mocked(install.listenForInstall).mockReturnValueOnce(unsubscribe);
+      renderMenu('en', 'caged');
+      expect(unsubscribe).not.toHaveBeenCalled();
+      cleanup();
+      expect(unsubscribe).toHaveBeenCalledTimes(1);
     });
   });
 });

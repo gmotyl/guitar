@@ -15,6 +15,8 @@ export const pl = {
     language: 'Język',
     home: 'Strona główna',
     wakeLock: 'Ekran nie gaśnie',
+    install: 'Zainstaluj aplikację',
+    installIos: 'Udostępnij → Do ekranu początkowego',
   },
   langName: {
     pl: 'Polski',

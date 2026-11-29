@@ -86,6 +86,8 @@ const url = (prefix: string) => new URL(`${prefix}/${slug}`, Astro.site).href;
     border: 2px solid var(--line); background: var(--card);
   }
   .menu-switch[aria-pressed="true"]::after { border-color: var(--accent); background: var(--accent); }
+  .menu-action::after { display: none; }
+  .menu-hint { margin: 0; padding: 4px 12px 10px; color: var(--muted, var(--fg)); font-size: .9rem; }
   .menu-noscript { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: .9rem; }
   .menu-noscript a[aria-current="page"] { font-weight: 700; }
 </style>
