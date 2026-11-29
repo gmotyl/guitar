@@ -32,6 +32,8 @@ export default defineConfig({
         globPatterns: ['**/*.{html,js,css,svg,png,webmanifest}'],
         navigateFallback: null,
       },
+      // Keeps the `<dir>/index.html` entries and adds the slashless ones, so `/pl/` and `/pl` (and every page) hit the precache.
+      experimental: { directoryAndTrailingSlashHandler: true },
       devOptions: { enabled: false },
     }),
   ],

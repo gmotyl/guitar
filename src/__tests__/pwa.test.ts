@@ -71,14 +71,23 @@ describe('pwa build output', () => {
     }
   });
 
-  it('service worker pre-caches every page of both languages and 404', () => {
+  it('service worker pre-caches every URL users navigate to, as Workbox looks them up', () => {
     const sw = read('sw.js');
-    // The integration lists directory pages without `/index.html` and the 404 page as `404`.
-    const entries = Array.from(sw.matchAll(/url:\s*"([^"]+)"/g)).map((m) => m[1].replace(/\/$/, ''));
-    const urls = ['pl', 'en', ...(['pl', 'en'] as const).flatMap((lang) => PAGES.map((p) => `${lang}/${p.slug}`))];
-    for (const url of urls) {
-      expect(entries.includes(url) || entries.includes(`${url}/index.html`), `/${url}/`).toBe(true);
-    }
-    expect(entries.includes('404') || entries.includes('404.html'), '404').toBe(true);
+    // Precache keys as Workbox resolves them against the site root.
+    const cache = new Set(Array.from(sw.matchAll(/url:\s*"([^"]+)"/g)).map((m) => new URL(m[1], 'https://x/').pathname));
+    // Workbox generateURLVariations (directoryIndex "index.html", default cleanURLs): the path itself,
+    // path + index.html when it ends with "/", then path + ".html". First hit wins; no interchangeable forms.
+    expect(sw).toContain('directoryIndex:"index.html"');
+    const hit = (path: string) =>
+      [path, ...(path.endsWith('/') ? [`${path}index.html`] : []), `${path}.html`].some((c) => cache.has(c));
+    const requests = (['pl', 'en'] as const).flatMap((lang) => [
+      `/${lang}/`,
+      `/${lang}`,
+      ...PAGES.flatMap((p) => [`/${lang}/${p.slug}`, `/${lang}/${p.slug}/`]),
+    ]);
+    const misses = requests.filter((r) => !hit(r));
+    expect(misses).toEqual([]);
+    // 404 is relied on only for the slashless request `/404` (what Cloudflare serves for 404.html).
+    expect(hit('/404'), '/404').toBe(true);
   });
 });
