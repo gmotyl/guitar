@@ -2,6 +2,7 @@
 import { LANGS, t, type Lang } from '../i18n';
 import { Menu } from '../components/Menu';
 import Footer from '../components/Footer.astro';
+import PwaHead from '../components/PwaHead.astro';
 import { PAGES } from '../pages';
 import '../styles/tokens.css';
 
@@ -20,6 +21,7 @@ const url = (prefix: string) => new URL(`${prefix}/${slug}`, Astro.site).href;
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <PwaHead />
     <meta name="description" content={dict.site.description} />
     <title>{title}</title>
     <link rel="canonical" href={url(`/${lang}`)} />

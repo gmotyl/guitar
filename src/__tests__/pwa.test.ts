@@ -1,0 +1,84 @@
+// Reads the static output in dist/: run `corepack pnpm build` before this file,
+// otherwise every test here fails on the missing files (on purpose: no silent skip).
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { PAGES } from '../pages';
+
+const DIST = join(process.cwd(), 'dist');
+const read = (file: string) => readFileSync(join(DIST, file), 'utf8');
+const doc = (file: string) => new DOMParser().parseFromString(read(file), 'text/html');
+const manifest = () =>
+  JSON.parse(read('manifest.webmanifest')) as {
+    name: string;
+    short_name: string;
+    lang: string;
+    start_url: string;
+    scope: string;
+    display: string;
+    background_color: string;
+    theme_color: string;
+    icons: { src: string; sizes: string; type: string; purpose?: string }[];
+  };
+
+/** Every HTML file the site ships: both homes, every registry page in both languages, 404. */
+const HTML_FILES = [
+  ...(['pl', 'en'] as const).flatMap((lang) => [`${lang}/index.html`, ...PAGES.map((p) => `${lang}/${p.slug}/index.html`)]),
+  '404.html',
+];
+
+describe('pwa build output', () => {
+  it('manifest has the required fields', () => {
+    expect(manifest()).toMatchObject({
+      name: 'Gitara',
+      short_name: 'Gitara',
+      lang: 'pl',
+      start_url: '/pl/',
+      scope: '/',
+      display: 'standalone',
+      background_color: '#faf8f4',
+      theme_color: '#faf8f4',
+    });
+  });
+
+  it('manifest icons exist in dist, including a maskable one', () => {
+    const { icons } = manifest();
+    const has = (sizes: string, purpose: string) =>
+      icons.some((i) => i.sizes === sizes && (i.purpose ?? 'any') === purpose);
+    expect(has('192x192', 'any')).toBe(true);
+    expect(has('512x512', 'any')).toBe(true);
+    expect(has('512x512', 'maskable')).toBe(true);
+    for (const icon of icons) expect(existsSync(join(DIST, icon.src)), icon.src).toBe(true);
+  });
+
+  it('start_url is inside scope', () => {
+    const { start_url, scope } = manifest();
+    const base = 'https://guitar.motyl.dev';
+    const start = new URL(start_url, new URL(scope, base));
+    expect(start.pathname.startsWith(new URL(scope, base).pathname)).toBe(true);
+  });
+
+  it('every page links the manifest, touch icon and theme colours', () => {
+    for (const file of HTML_FILES) {
+      const d = doc(file);
+      expect(d.querySelector('link[rel="manifest"]')?.getAttribute('href'), file).toBe('/manifest.webmanifest');
+      expect(d.querySelector('link[rel="apple-touch-icon"]')?.getAttribute('href'), file).toMatch(/^\/icon-(192|512)\.png$/);
+      const theme = (scheme: string) =>
+        d.querySelector(`meta[name="theme-color"][media="(prefers-color-scheme: ${scheme})"]`)?.getAttribute('content');
+      expect(theme('light'), file).toBe('#faf8f4');
+      expect(theme('dark'), file).toBe('#161513');
+      expect(d.querySelector('script[src="/registerSW.js"]'), file).not.toBeNull();
+    }
+  });
+
+  it('service worker pre-caches every page of both languages and 404', () => {
+    const sw = read('sw.js');
+    // The integration lists directory pages without `/index.html` and the 404 page as `404`.
+    const entries = Array.from(sw.matchAll(/url:\s*"([^"]+)"/g)).map((m) => m[1].replace(/\/$/, ''));
+    const urls = ['pl', 'en', ...(['pl', 'en'] as const).flatMap((lang) => PAGES.map((p) => `${lang}/${p.slug}`))];
+    for (const url of urls) {
+      expect(entries.includes(url) || entries.includes(`${url}/index.html`), `/${url}/`).toBe(true);
+    }
+    expect(entries.includes('404') || entries.includes('404.html'), '404').toBe(true);
+  });
+});

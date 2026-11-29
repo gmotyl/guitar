@@ -1,0 +1,10 @@
+---
+// PWA head tags shared by every document (Site layout, redirect stubs, 404).
+// The service worker only exists in the production build; under `astro dev` nothing is registered.
+const register = import.meta.env.PROD;
+---
+<link rel="manifest" href="/manifest.webmanifest" />
+<link rel="apple-touch-icon" href="/icon-192.png" />
+<meta name="theme-color" content="#faf8f4" media="(prefers-color-scheme: light)" />
+<meta name="theme-color" content="#161513" media="(prefers-color-scheme: dark)" />
+{register && <script is:inline src="/registerSW.js"></script>}

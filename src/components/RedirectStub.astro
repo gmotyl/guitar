@@ -1,6 +1,7 @@
 ---
 // Unprefixed URL (`/`, `/caged`): send the visitor to `/<lang>/<slug>`, see lib/lang.ts.
 // Adding a stub for a new page = `<RedirectStub slug="<page>" />` in src/pages/<page>.astro.
+import PwaHead from './PwaHead.astro';
 import { LANGS, t } from '../i18n';
 import { redirectScript } from '../lib/lang';
 import '../styles/tokens.css';
@@ -17,6 +18,7 @@ const href = (lang: string) => `/${lang}/${slug}`;
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <PwaHead />
     <meta name="robots" content="noindex" />
     <title>{t('pl').site.name} · {t('en').site.name}</title>
     {LANGS.map((l) => <link rel="alternate" hreflang={l} href={new URL(href(l), Astro.site)} />)}
