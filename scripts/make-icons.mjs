@@ -1,10 +1,11 @@
 // Generates the PWA icons in public/ from public/favicon.svg. Idempotent: output is overwritten.
 import { readFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
 import { stdout } from 'node:process';
 import sharp from 'sharp';
 
 const publicDir = new URL('../public/', import.meta.url);
-const svg = await readFile(new URL('favicon.svg', publicDir));
+const svg = await readFile(fileURLToPath(new URL('favicon.svg', publicDir)));
 const BACKGROUND = '#efe4d0';
 
 // Renders the SVG at `size` px (high density so the vector stays crisp).
@@ -16,7 +17,7 @@ const render = (size) =>
 
 // Regular icons: the favicon as-is.
 for (const size of [192, 512]) {
-  await sharp(await render(size)).toFile(new URL(`icon-${size}.png`, publicDir).pathname);
+  await sharp(await render(size)).toFile(fileURLToPath(new URL(`icon-${size}.png`, publicDir)));
 }
 
 // Maskable icon: artwork scaled into the central 80% (safe zone) on a solid background.
@@ -27,6 +28,6 @@ await sharp({
 })
   .composite([{ input: await render(inner), left: offset, top: offset }])
   .png()
-  .toFile(new URL('icon-maskable-512.png', publicDir).pathname);
+  .toFile(fileURLToPath(new URL('icon-maskable-512.png', publicDir)));
 
 stdout.write('icons written\n');

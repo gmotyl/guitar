@@ -27,6 +27,9 @@ const HTML_FILES = [
   '404.html',
 ];
 
+/** The unprefixed redirect stubs: `/` and `/<slug>` (no language prefix). */
+const STUB_FILES = ['index.html', ...PAGES.map((p) => `${p.slug}/index.html`)];
+
 describe('pwa build output', () => {
   it('manifest has the required fields', () => {
     expect(manifest()).toMatchObject({
@@ -59,7 +62,7 @@ describe('pwa build output', () => {
   });
 
   it('every page links the manifest, touch icon and theme colours', () => {
-    for (const file of HTML_FILES) {
+    for (const file of [...HTML_FILES, ...STUB_FILES]) {
       const d = doc(file);
       expect(d.querySelector('link[rel="manifest"]')?.getAttribute('href'), file).toBe('/manifest.webmanifest');
       expect(d.querySelector('link[rel="apple-touch-icon"]')?.getAttribute('href'), file).toMatch(/^\/icon-(192|512)\.png$/);
@@ -85,6 +88,8 @@ describe('pwa build output', () => {
       `/${lang}`,
       ...PAGES.flatMap((p) => [`/${lang}/${p.slug}`, `/${lang}/${p.slug}/`]),
     ]);
+    // Unprefixed redirect stubs: `/`, `/<slug>` and `/<slug>/`.
+    requests.push('/', ...PAGES.flatMap((p) => [`/${p.slug}`, `/${p.slug}/`]));
     const misses = requests.filter((r) => !hit(r));
     expect(misses).toEqual([]);
     // 404 is relied on only for the slashless request `/404` (what Cloudflare serves for 404.html).
